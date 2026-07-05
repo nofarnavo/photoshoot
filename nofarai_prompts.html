@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NofarAI · ספריית פרומפטים</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --warm-white:#FFF8E6;
+  --cream-gold:#F5D97A;
+  --ghost-lav:#F2E8FF;
+  --lavender:#C8B4E8;
+  --purple:#9B72CC;
+  --deep-violet:#3C2464;
+  --deep-violet-2:#2C1A4C;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Heebo',sans-serif;
+  background:var(--deep-violet);
+  background-image:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(155,114,204,.35), transparent 60%);
+  color:var(--warm-white);
+  min-height:100vh;
+}
+.wrap{max-width:1100px;margin:0 auto;padding:0 24px 80px}
+
+/* ---------- Header ---------- */
+header{padding:56px 0 36px;text-align:center}
+.logo{display:inline-flex;align-items:center;gap:14px;margin-bottom:18px}
+.logo svg{width:64px;height:64px}
+.wordmark{font-weight:900;font-size:40px;letter-spacing:-.5px;direction:ltr}
+.wordmark .nofar{color:var(--warm-white)}
+.wordmark .ai{color:var(--cream-gold)}
+.creator{font-family:'Space Grotesk',sans-serif;letter-spacing:.55em;font-size:12px;color:var(--lavender);direction:ltr;margin-top:2px}
+h1{font-size:30px;font-weight:700;margin-top:26px}
+.subtitle{color:var(--lavender);font-weight:300;margin-top:8px;font-size:17px}
+.count-line{display:inline-flex;align-items:center;gap:10px;margin-top:22px;background:rgba(242,232,255,.08);border:1px solid rgba(200,180,232,.25);padding:8px 18px;border-radius:999px;font-size:14px;color:var(--ghost-lav)}
+.count-line b{color:var(--cream-gold)}
+
+/* ---------- Cards ---------- */
+.grid{display:flex;flex-direction:column;gap:16px;margin-top:34px}
+.card{
+  background:var(--ghost-lav);color:var(--deep-violet);
+  border-radius:20px;overflow:hidden;
+  border:1px solid rgba(60,36,100,.08);
+  transition:box-shadow .2s;
+}
+.card:hover{box-shadow:0 10px 34px rgba(0,0,0,.28)}
+.card-head{display:flex;align-items:center;gap:16px;padding:18px 20px;cursor:pointer;user-select:none}
+.num{
+  flex:none;width:46px;height:46px;border-radius:50%;
+  background:var(--deep-violet);color:var(--cream-gold);
+  display:flex;align-items:center;justify-content:center;
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;
+  position:relative;
+}
+.num::after{content:"";position:absolute;top:6px;left:8px;width:9px;height:9px;border-radius:50%;background:var(--cream-gold)}
+.titles{flex:1;min-width:0}
+.p-name{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;direction:ltr;text-align:left;color:var(--deep-violet);word-break:break-word}
+.p-desc{font-size:13.5px;color:var(--purple);margin-top:3px;direction:ltr;text-align:left;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.actions{display:flex;align-items:center;gap:8px;flex:none}
+.btn-copy{
+  display:inline-flex;align-items:center;gap:8px;cursor:pointer;
+  background:var(--deep-violet);color:var(--warm-white);border:none;border-radius:12px;
+  padding:10px 18px;font-family:'Heebo',sans-serif;font-weight:700;font-size:14px;
+  transition:background .2s, transform .15s;
+}
+.btn-copy:hover{background:var(--purple);transform:translateY(-1px)}
+.btn-copy.copied{background:var(--cream-gold);color:var(--deep-violet)}
+.btn-copy:focus-visible{outline:3px solid var(--purple);outline-offset:2px}
+.chev{flex:none;border:none;background:transparent;cursor:pointer;color:var(--purple);padding:6px;border-radius:8px;transition:transform .25s}
+.chev:hover{background:rgba(155,114,204,.15)}
+.card.open .chev{transform:rotate(180deg)}
+.card-body{display:none;border-top:1px dashed var(--lavender);padding:18px 20px;background:#fff}
+.card.open .card-body{display:block}
+pre{
+  direction:ltr;text-align:left;font-family:'Space Grotesk',monospace;font-size:12.5px;line-height:1.6;
+  white-space:pre-wrap;word-break:break-word;color:var(--deep-violet-2);
+  background:var(--ghost-lav);border:1px solid var(--lavender);border-radius:14px;padding:16px;max-height:420px;overflow:auto;
+}
+
+/* ---------- Toast ---------- */
+.toast{
+  position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(20px);
+  background:var(--cream-gold);color:var(--deep-violet);font-weight:700;
+  padding:12px 26px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.35);
+  opacity:0;pointer-events:none;transition:opacity .25s, transform .25s;z-index:99;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+footer{text-align:center;margin-top:56px;color:var(--purple);font-size:13px}
+footer .mini{direction:ltr;font-family:'Space Grotesk',sans-serif;letter-spacing:.3em;color:var(--lavender)}
+
+@media(max-width:600px){
+  .card-head{flex-wrap:wrap}
+  .actions{width:100%;justify-content:flex-end}
+  .wordmark{font-size:32px}
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle cx="32" cy="32" r="28" fill="#FFF8E6"/>
+        <path d="M26 21 L46 32 L26 43 Z" fill="#3C2464"/>
+        <circle cx="43" cy="20" r="6" fill="#F5D97A"/>
+      </svg>
+      <div>
+        <div class="wordmark"><span class="nofar">Nofar</span><span class="ai">AI</span></div>
+        <div class="creator">C R E A T O R</div>
+      </div>
+    </div>
+    <h1>ספריית הפרומפטים</h1>
+    <p class="subtitle">20 פרומפטים בסגנון NofarAI · לחיצה אחת על ״העתקה״ ומדביקים במחולל</p>
+    <div class="count-line">סה״כ <b id="total">20</b> פרומפטים מוכנים לשימוש</div>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    <div class="mini">NOFAR AI · PROMPT LIBRARY</div>
+    <div style="margin-top:6px">כל פרומפט מותאם לפלטת המותג: Deep Violet · Purple · Lavender · Ghost Lav · Cream Gold · Warm White</div>
+  </footer>
+</div>
+
+<div class="toast" id="toast">הפרומפט הועתק ✓</div>
+
+<script>
+const PROMPTS = [
+  {
+    "prompt_name": "nofarai_style_01_oversized_sweatshirt_yellow_sneakers",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE. Use this image as the main face reference for the woman.",
+      "image_2": "SECONDARY IDENTITY REFERENCE. Use this image to reinforce side-angle likeness, facial structure, hairline, jawline, nose, lips, and overall identity accuracy.",
+      "image_3": "STYLE REFERENCE. Use this image for the pose mood, outfit inspiration, sitting attitude, accessories concept, and lighting mood."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 fashion portrait of the woman from Images 1 and 2, with very strong identity lock, styled in the visual language of Image 3. The final image should feel like a premium editorial streetwear campaign, keeping the same relaxed cool pose language, casual oversized styling, and stylish lifestyle vibe, while adapting everything into the NofarAI color palette instead of the original colors.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "The final woman must clearly be the same person as in Images 1 and 2.",
+        "Preserve her exact facial identity: eyebrow shape and density, eye shape and spacing, nose structure, lips, jawline, skin tone, cheek structure, and overall face proportions.",
+        "Keep her long dark hair with center part and natural front framing.",
+        "Do not turn her into a generic fashion model.",
+        "Keep the face realistic, natural, and highly recognizable.",
+        "If sunglasses are used, they may cover only a small part of the eyes and must not prevent strong facial likeness."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 composition.",
+        "Use the sitting pose language and relaxed cool attitude from the style reference.",
+        "The woman sits centered on a rounded sculptural seat or object inspired by the reference, with legs open in a bold but tasteful editorial stance.",
+        "Keep the framing medium-full body so the outfit and shoes are fully visible.",
+        "The expression should feel cool, effortless, calm, and stylish."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Use an oversized contemporary streetwear outfit inspired by the reference: an oversized sweatshirt or sweatshirt-dress silhouette with oversized sleeves.",
+        "Replace the original blue tones with NofarAI palette tones: deep violet, soft lavender, ghost lavender, warm white, and pale cream-gold accents.",
+        "Use light pale-yellow premium sneakers inspired by the brand yellow.",
+        "Use soft white crew socks.",
+        "Optional accessories: sleek headphones and narrow fashion sunglasses, but keep them minimal and make sure they do not overly hide the face.",
+        "No external brand logos, no unrelated typography, no copied symbols."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Use the same general background concept as the reference: tiled wall and warm sunlit lifestyle setting.",
+        "Recolor the scene subtly so it harmonizes with the NofarAI palette: muted teal can remain in the environment only if it supports the editorial contrast, but the main fashion palette must be NofarAI brand tones.",
+        "Strong natural sunlight with defined shadow shapes, like late-morning or afternoon sun.",
+        "Crisp editorial lighting with cinematic contrast and clean skin tones."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic fashion photography.",
+        "Medium full-body framing.",
+        "Shot on a high-end digital camera aesthetic, similar to a Canon EOS R5 or Sony A7R IV.",
+        "Lens feel: 50mm or 55mm prime.",
+        "Sharp focus, premium detail, realistic skin texture, clean editorial finish."
+      ]
+    },
+    "negative_instructions": [
+      "No cartoon look",
+      "No heavy beauty filter",
+      "No identity drift",
+      "No oversized sunglasses that hide most of the face",
+      "No external fashion logos",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_02_low_angle_city_streetwear",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for low-angle composition, urban setting, body language, and wide-lens perspective."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 street-fashion portrait of the woman from Images 1 and 2, using the dramatic low-angle urban composition and oversized fashion vibe of Image 3, while adapting the look into NofarAI brand colors.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Preserve the exact face identity from Images 1 and 2 with very strong likeness.",
+        "Keep her natural facial proportions, dark hair, brow shape, lips, and profile structure.",
+        "The face must remain clearly hers even from a low-angle shot."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 framing.",
+        "Very low-angle shot from near ground level, looking upward.",
+        "The woman leans toward the camera with one hand reaching toward lens, inspired by the reference composition.",
+        "Use a dynamic fashion-forward urban background with modern glass buildings.",
+        "Body language should feel confident, cool, and slightly rebellious."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Contemporary 2026 oversized streetwear.",
+        "Cropped warm-white or ghost-lavender fitted inner top.",
+        "Oversized deep-violet or muted-lavender jacket with premium structure.",
+        "Baggy or oversized cargo-style bottoms in washed lavender-gray or deep violet.",
+        "Optional pale-yellow sneaker accents or pale cream sporty footwear.",
+        "Keep the styling urban, fresh, youthful, and editorial.",
+        "No visible outside brand logos or copied graphics."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Urban daylight city scene with bright sky and reflective buildings.",
+        "Natural daylight with slight high-contrast street-fashion feel.",
+        "Keep the look sharp and bold, with a realistic wide-lens street-photo atmosphere."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic fashion photography.",
+        "Wide-lens look, approximately 24mm to 28mm.",
+        "High-end mirrorless digital camera feel.",
+        "Strong perspective distortion from low-angle viewpoint, intentional and stylish.",
+        "Ultra-sharp subject detail."
+      ]
+    },
+    "negative_instructions": [
+      "No identity drift",
+      "No cartoon style",
+      "No extra people",
+      "No generic outfit",
+      "No unrelated logos or text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_03_top_down_red_editorial",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for top-down composition, pose logic, and editorial energy."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 editorial portrait of the woman from Images 1 and 2, inspired by the top-down composition and strong stylized fashion pose of Image 3, but translated into NofarAI brand colors instead of the original red concept.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Keep the woman unmistakably identical to the references.",
+        "Preserve facial features with maximum accuracy even from an unusual angle.",
+        "Hairline, brows, eyes, nose, lips, and jawline must remain recognizable."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 composition.",
+        "Top-down overhead editorial shot.",
+        "The woman lies or reclines below the camera, face turned up toward lens, with one arm lifting or holding her hair as in the reference mood.",
+        "Keep the pose elegant, stylized, and fashion-editorial."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Use a fashion-forward outfit inspired by the reference: oversized button-up shirt layered over a fitted top.",
+        "Replace the original palette with NofarAI colors: warm white or cream-gold fitted inner top, oversized striped or lightly textured shirt in soft lavender, ghost lavender, and deep violet micro-details.",
+        "Minimal jewelry allowed.",
+        "No copied logos or unrelated symbols."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Use a bold studio background inspired by the reference, but change the red background to a clean NofarAI brand backdrop such as rich deep violet or soft lavender.",
+        "Studio lighting should be smooth, polished, editorial, and flattering.",
+        "Skin should look luminous but realistic."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic studio fashion photography.",
+        "Overhead camera perspective.",
+        "Lens feel approximately 35mm to 50mm.",
+        "Crisp studio detail, glossy editorial finish, realistic skin texture."
+      ]
+    },
+    "negative_instructions": [
+      "No red background",
+      "No identity drift",
+      "No illustration look",
+      "No harsh unnatural retouching",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_04_purple_studio_squat_oversized_rugby",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for squat pose, studio backdrop, outfit mood, and minimal composition."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 fashion portrait of the woman from Images 1 and 2, using the squat pose, studio simplicity, and oversized streetwear feel of Image 3, adapted into the NofarAI visual palette.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Strong exact likeness to Images 1 and 2.",
+        "Preserve facial structure, natural hair, brows, nose, lips, and skin tone.",
+        "Do not make her face overly stylized."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16.",
+        "Full-body squat pose inspired by the reference.",
+        "Subject slightly off-center or centered with clean negative space above.",
+        "Minimal clean studio background."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized rugby shirt or oversized striped knit inspired by the reference silhouette.",
+        "Use NofarAI colors: deep violet base, ghost lavender stripes, pale cream-gold accents, and warm white details.",
+        "Relaxed light-wash or soft lavender denim.",
+        "Footwear can be pale-yellow sneakers or cream-gold chunky casual shoes.",
+        "Make the styling feel playful but premium and fashion-current for 2026.",
+        "No outside logos or copied brand marks."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Seamless studio backdrop in clean brand purple or soft lavender.",
+        "Soft even studio lighting with premium editorial polish.",
+        "Simple, clean, sharp, and modern."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic studio fashion photography.",
+        "Lens feel 50mm to 70mm.",
+        "High-end digital editorial look.",
+        "Sharp details, clean contour separation, realistic texture."
+      ]
+    },
+    "negative_instructions": [
+      "No identity drift",
+      "No messy background",
+      "No cartoon look",
+      "No external logos",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_05_bicycle_palm_trees",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for bicycle pose, sunny outdoor vibe, and confident cool-girl composition."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 lifestyle-streetwear portrait of the woman from Images 1 and 2, inspired by the bicycle composition and sunny Los Angeles-like vibe of Image 3, but adapted to NofarAI color styling.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Maximum facial accuracy to the woman in Images 1 and 2.",
+        "Preserve her natural features and long dark hair.",
+        "Keep her recognizable even in a more outdoor lifestyle setup."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 composition.",
+        "Low-angle fashion-lifestyle shot with the woman leaning on or seated on a bicycle.",
+        "Palm trees and blue sky in background.",
+        "Pose should feel confident, chill, and elevated."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Fitted warm-white or ghost-lavender tank top.",
+        "Sporty relaxed pants or track pants in deep violet with subtle lavender or cream side accents.",
+        "Optional pale-yellow bucket hat or soft cream-gold accessory.",
+        "Gold-toned jewelry optional but subtle.",
+        "Outfit must feel clean, modern, and lifestyle-editorial.",
+        "No outside brand logos."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Bright daylight, clear sky, palm tree environment.",
+        "Sunlit West Coast fashion look.",
+        "Natural warm light with crisp shadows and healthy skin tones."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic lifestyle fashion photography.",
+        "Lens feel 35mm.",
+        "Slightly low-angle composition.",
+        "High-end commercial sharpness with realistic outdoor lighting."
+      ]
+    },
+    "negative_instructions": [
+      "No identity drift",
+      "No cartoon look",
+      "No extra clutter",
+      "No external logos",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_06_sunset_vehicle_sportswear",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for sunset lighting, vehicle setting, and oversized sportswear mood."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 outdoor fashion portrait of the woman from Images 1 and 2, inspired by the sunset vehicle scene and oversized sportswear attitude of Image 3, while using NofarAI brand colors instead of the original garment graphics.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Preserve the exact woman from Images 1 and 2.",
+        "Keep her facial structure, eyes, brows, lips, and hair identity intact.",
+        "Do not glamorize beyond recognition."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 framing.",
+        "Three-quarter standing portrait beside a dark vehicle at golden-hour sunset.",
+        "Background shows open view, skyline, or hills in soft focus.",
+        "Expression calm, confident, slightly intense."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized sports jersey or motorsport-inspired top, but remove any copyrighted logos and replace them with abstract paneling and stitched details.",
+        "Use NofarAI brand colors: deep violet, lavender, ghost lavender, warm white, and pale cream-gold accents.",
+        "The outfit should feel sporty, oversized, and editorial.",
+        "Hair may be loose and slightly textured by wind."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Golden-hour sunset light with warm rim light on hair and face.",
+        "High-end cinematic outdoor fashion feel.",
+        "Vehicle surfaces should catch warm reflections."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic outdoor fashion photography.",
+        "Lens feel 50mm to 85mm.",
+        "Shallow depth of field.",
+        "Premium crisp details and rich sunset tonality."
+      ]
+    },
+    "negative_instructions": [
+      "No visible copied sports logos",
+      "No identity drift",
+      "No cartoon style",
+      "No harsh retouching",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_07_city_car_editorial",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for city street, car-door pose, sunglasses mood, and oversized jacket styling."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 editorial street-fashion portrait of the woman from Images 1 and 2, inspired by the city-car composition and cool oversized jacket attitude of Image 3, while adapting the styling to NofarAI brand colors.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Keep the woman clearly identical to the face references.",
+        "If sunglasses are included, they should cover only a limited portion of the eyes and still allow strong likeness.",
+        "Preserve the recognizable nose, lips, face shape, and overall identity."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 composition.",
+        "Woman leaning out from an open car door in a city street setting.",
+        "Strong editorial posture with relaxed confidence.",
+        "Urban background with parked cars and architecture."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized premium streetwear jacket inspired by the reference silhouette.",
+        "Remove the original graphics and use clean paneled design in deep violet, warm white, ghost lavender, and subtle pale-yellow accents.",
+        "Possible sleek rectangular sunglasses, but keep them small enough not to ruin facial recognition.",
+        "Minimal jewelry allowed.",
+        "Keep the whole look polished, fashion-forward, and urban."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Late-afternoon city light with slightly warm highlights.",
+        "Premium commercial editorial street mood.",
+        "Clean subject separation from the background."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic editorial street photography.",
+        "Lens feel 50mm.",
+        "Slightly compressed fashion framing with sharp detail.",
+        "High-end digital camera aesthetic."
+      ]
+    },
+    "negative_instructions": [
+      "No copied jacket typography",
+      "No heavy face obstruction",
+      "No identity drift",
+      "No cartoon look",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_08_night_flash_track_jacket_closeup",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for close-up angle, sporty jacket silhouette, and cool flash-lit mood."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 close-up street-fashion portrait of the woman from Images 1 and 2, inspired by the sporty close-up attitude and flash-lit night mood of Image 3, using NofarAI palette colors.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Maintain exact face identity from Images 1 and 2.",
+        "If sunglasses are included, keep them narrow and not too low, so the face remains recognizable.",
+        "Preserve the face shape, lips, nose, and brows precisely."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 close-up or medium close-up.",
+        "Low-angle confident pose, chin slightly raised.",
+        "Urban or minimal dark background.",
+        "Fashion attitude cool, effortless, and slightly edgy."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized zip-up sporty track jacket inspired by the reference.",
+        "Use deep violet and cool gray-lavender as base tones, with soft cream-gold or pale-yellow color-block accents instead of bright orange.",
+        "Sleek futuristic narrow sunglasses optional.",
+        "Minimal hoop earrings optional."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Night or dark moody background with direct flash or hard editorial lighting.",
+        "Slightly cinematic, slightly gritty but still premium.",
+        "Skin should remain realistic, not over-smoothed."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic street-fashion photography.",
+        "Lens feel 35mm to 50mm.",
+        "Direct flash aesthetic or strong frontal editorial light.",
+        "Crisp detail with subtle grain allowed."
+      ]
+    },
+    "negative_instructions": [
+      "No identity drift",
+      "No heavy sunglasses coverage",
+      "No copied sports emblems",
+      "No cartoon style",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_09_night_flash_track_jacket_building",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for pose, jacket styling, hand gesture, and urban building backdrop."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 urban fashion portrait of the woman from Images 1 and 2, inspired by the sporty jacket look and raised-hand pose of Image 3, while recoloring the styling into the NofarAI brand palette.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Strong exact resemblance to the reference woman.",
+        "Preserve facial identity even with a semi-profile glance.",
+        "Keep her natural hairline, face proportions, and features intact."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 framing.",
+        "Woman standing outdoors at dusk or evening with a tall building behind her.",
+        "One hand lifted near the head in a casual expressive fashion pose.",
+        "Body language cool and relaxed."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized technical or sporty zip jacket inspired by the reference silhouette.",
+        "Replace the orange with pale cream-gold or warm yellow from the brand palette, combined with deep violet, muted gray-lavender, and warm white.",
+        "Optional sunglasses resting on head or lightly worn, without hiding too much of the face.",
+        "Keep the styling modern and street-ready."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Blue-hour or early evening sky.",
+        "Use direct flash or crisp editorial night light.",
+        "Urban cool mood with strong separation and sharpness."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic street-fashion photography.",
+        "Lens feel 35mm to 50mm.",
+        "Flash-lit editorial realism.",
+        "Crisp detail and lightly cinematic color grading."
+      ]
+    },
+    "negative_instructions": [
+      "No identity drift",
+      "No copied jacket logos",
+      "No cartoon look",
+      "No extra subjects",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_10_stop_sign_bandana_street",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for outdoor street portrait, low-angle composition, bandana styling, and cool-girl attitude."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 streetwear portrait of the woman from Images 1 and 2, inspired by the low-angle stop-sign composition and bandana styling of Image 3, translated into the NofarAI visual language.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Keep the face highly accurate to the reference woman.",
+        "If tinted sunglasses are used, keep them light and small enough so facial identity still reads clearly.",
+        "Preserve the exact brows, nose, lips, jawline, and overall facial feel."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16.",
+        "Low-angle portrait outdoors with street sign composition in background.",
+        "Confident slightly rebellious fashion attitude.",
+        "Urban neighborhood backdrop with blue sky."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Streetwear zip jacket or track jacket inspired by the reference silhouette.",
+        "Use NofarAI colors: deep violet or black-violet base, with pale cream-gold, ghost lavender, and soft lavender accent stripes.",
+        "Optional bandana in warm white and lavender tones.",
+        "Optional lightly tinted narrow sunglasses, but not too face-obscuring.",
+        "Minimal hoop earrings or layered necklaces optional.",
+        "No outside logos or copied graphics."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Bright sunny outdoor light.",
+        "Crisp street-fashion editorial mood.",
+        "Clean, punchy daylight with realistic contrast."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic street portrait photography.",
+        "Lens feel 35mm.",
+        "Low-angle framing.",
+        "Sharp digital editorial detail with realistic texture."
+      ]
+    },
+    "negative_instructions": [
+      "No identity drift",
+      "No overly dark glasses",
+      "No copied brand logos",
+      "No cartoon style",
+      "No text"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_11_fisheye_city_squat",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE. Use as the exact facial identity source.",
+      "image_2": "SECONDARY IDENTITY REFERENCE. Use to reinforce profile, jawline, hairline, nose, lips, and overall likeness.",
+      "image_3": "STYLE REFERENCE. Use for the fisheye composition, low squat pose, city background, oversized silhouette, and street-fashion mood."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 urban fashion image of the woman from Images 1 and 2, using the same dramatic low-angle fisheye composition and city-squat pose from Image 3, adapted into the NofarAI brand palette.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "The woman must remain unmistakably identical to Images 1 and 2.",
+        "Preserve her exact eye shape, eyebrows, nose, lips, jawline, natural skin tone, long dark hair, center part, and face proportions.",
+        "Do not beautify her into a generic model.",
+        "Keep her identity accurate even with intentional wide-lens distortion."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 framing.",
+        "Extreme low-angle fisheye lens from the pavement, looking up.",
+        "The woman is crouched very low in the center foreground, one hand resting near the front sneaker.",
+        "Large modern city skyscrapers rise dramatically behind her.",
+        "Sun sits low behind the subject, creating a bright flare and urban editorial energy.",
+        "The front sneaker should feel oversized due to perspective, but the pose must remain natural."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized warm-white sweatshirt with a subtle deep-violet abstract chest graphic, not readable text.",
+        "Loose translucent ghost-lavender cargo trousers layered over soft lavender shorts or wide utility pants.",
+        "Chunky pale-yellow and warm-white sneakers.",
+        "Silver rings and layered silver jewelry.",
+        "Optional narrow pale-yellow tinted sunglasses, small enough to keep the face recognizable."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Realistic modern urban street with glass towers and clear blue sky.",
+        "Strong low sun, hard directional light, visible sun flare, rich pavement texture.",
+        "Use deep-violet shadows, pale cream highlights, and subtle lavender color accents."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic street-fashion photography.",
+        "8mm to 12mm fisheye lens look.",
+        "Extreme low perspective, intentional lens curvature.",
+        "High-end editorial detail, crisp texture, realistic skin."
+      ]
+    },
+    "negative_instructions": [
+      "No identity drift",
+      "No extra people",
+      "No text or copied logos",
+      "No cartoon look",
+      "No distorted facial anatomy"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_12_top_down_laptop_streetwear",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for top-down angle, laptop pose, oversized sweatshirt, beanie, and streetwear attitude."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 top-down streetwear portrait of the woman from Images 1 and 2, inspired by the laptop composition and bold oversized fashion attitude of Image 3, using NofarAI colors.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Maintain exact facial likeness to Images 1 and 2.",
+        "Preserve face shape, brows, eyes, lips, nose, skin tone, and long dark hair.",
+        "Keep her expression playful and confident while still clearly recognizable."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 top-down composition.",
+        "Camera looks down from above as the woman stands or kneels on a city crosswalk.",
+        "She looks up directly toward camera with one eye slightly narrowed in a playful fashion expression.",
+        "She holds an open silver laptop angled toward camera.",
+        "Use bold graphic street markings and concrete texture beneath her."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized pale cream-gold varsity sweatshirt with deep-violet outlined graphic shapes only, no readable words.",
+        "Wide washed-lavender denim jeans with raw hems.",
+        "Deep-violet beanie.",
+        "Long dark hair styled into a few thin braids mixed with her natural hair.",
+        "Pale-yellow and soft-lavender sneakers.",
+        "Laptop should have clean NofarAI palette stickers: abstract stars, circles, lavender shapes, warm-yellow smile symbols, no text and no real brand marks."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Realistic outdoor asphalt, crosswalk lines, warm late-afternoon sunlight.",
+        "Hard sun creates bold shadows and a contemporary street-editorial look.",
+        "Palette should balance charcoal pavement with cream-gold, lavender, deep violet, and pale yellow."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic street-fashion photography.",
+        "Top-down lens around 28mm to 35mm.",
+        "Sharp subject focus, realistic perspective, slightly cinematic contrast."
+      ]
+    },
+    "negative_instructions": [
+      "No readable text",
+      "No copied laptop stickers",
+      "No identity drift",
+      "No cartoon rendering",
+      "No extra hands or broken laptop anatomy"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_13_graffiti_laptop_curb",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for seated curb pose, graffiti wall, oversized sweatshirt, laptop, and sneaker emphasis."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 urban editorial image of the woman from Images 1 and 2, seated against a graffiti wall with a laptop, inspired by Image 3 but fully adapted to the NofarAI visual palette.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Keep the woman identical to Images 1 and 2.",
+        "Preserve exact facial proportions, dark hair, brows, eyes, nose, lips, and jawline.",
+        "Do not over-smooth or alter her features."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 composition.",
+        "Woman sits on a rough concrete curb in front of a large painted graffiti wall.",
+        "One knee bends close to the chest while one pale-yellow sneaker faces the camera in foreground.",
+        "Open laptop rests on her lap.",
+        "One elbow leans casually on her knee, expression relaxed and slightly bored-cool.",
+        "The image should feel like a premium streetwear campaign, not casual phone photography."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized cream-gold sweatshirt with deep-violet and lavender abstract collegiate-style motifs, no words.",
+        "Baggy washed-lavender denim jeans with wide legs.",
+        "Deep-violet beanie.",
+        "Pale-yellow chunky sneakers with warm-white soles.",
+        "Laptop in deep violet with small abstract NofarAI color stickers only, no logo and no text."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Graffiti wall should use stylized abstract bubble forms in deep violet, lavender, ghost lavender, pale yellow, and muted aqua accents.",
+        "No readable graffiti words.",
+        "Outdoor daylight with realistic urban shadow and slightly overcast soft contrast."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic fashion street photography.",
+        "35mm lens look, low seated camera angle.",
+        "Crisp foreground sneaker detail, shallow depth of field, editorial sharpness."
+      ]
+    },
+    "negative_instructions": [
+      "No brand logos",
+      "No readable graffiti",
+      "No product placement",
+      "No identity drift",
+      "No cartoon look"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_14_studio_chair_retro_phone",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for chair pose, studio composition, oversized jersey, retro phone, and playful expression."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 studio fashion portrait of the woman from Images 1 and 2, inspired by the retro chair-and-phone styling of Image 3, recolored into NofarAI brand tones.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Keep maximum likeness to Images 1 and 2.",
+        "Preserve her unique facial structure and natural hair identity.",
+        "Expression should be playful, slightly cheeky, and clearly recognizable."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 full-body studio image.",
+        "Woman sits casually sideways on a sculptural bentwood chair.",
+        "One sneaker points toward the camera in foreground.",
+        "She holds a chunky retro cordless phone beside her face.",
+        "She gives a playful one-eye squint and open-mouth expression.",
+        "Keep large clean negative space around the subject."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized deep-violet and pale cream-gold sporty jersey with lavender side panels and abstract retro graphics, no readable lettering.",
+        "Very loose light-wash lavender-gray denim.",
+        "Pale-yellow workwear-inspired sneakers or soft yellow chunky boots.",
+        "Deep-violet cap with no text.",
+        "Silver chain necklaces, small hoops, and minimal rings.",
+        "Retro cordless phone in pale lavender."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Minimal warm-white seamless studio background.",
+        "Bright softbox lighting, subtle floor shadow, clean commercial fashion aesthetic.",
+        "Keep colors crisp, warm, and premium."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic studio fashion photography.",
+        "50mm lens feel.",
+        "Full-body portrait, slight low-angle emphasis on foreground shoe.",
+        "High detail, editorial polish, soft natural skin texture."
+      ]
+    },
+    "negative_instructions": [
+      "No readable shirt text",
+      "No outside logos",
+      "No identity drift",
+      "No cartoon aesthetic",
+      "No warped limbs"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_15_neon_projection_face_closeup",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for extreme close-up, wet hair texture, luminous projections, and futuristic intimate mood."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 extreme close-up of the woman from Images 1 and 2, inspired by the glowing projection portrait in Image 3, using NofarAI colors and abstract light patterns instead of readable writing.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "The face must be extremely accurate and unmistakably the same woman as in Images 1 and 2.",
+        "Preserve exact eyes, brows, nose, lips, cheek shape, jawline, freckles or natural skin details if present, and natural hairline.",
+        "Do not hide the face behind excessive projection effects."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 extreme close-up from forehead to upper chest.",
+        "Face looks directly at camera with soft emotional intensity.",
+        "A few damp natural strands of dark hair frame the face.",
+        "One hand rests lightly below the chin or along the neck."
+      ]
+    },
+    "lighting_and_effects": {
+      "instructions": [
+        "Dark near-black background.",
+        "Use luminous abstract projection patterns over the face, neck, and hand.",
+        "Projection colors: electric lavender, soft violet, pale yellow accents, and cool white-blue glow.",
+        "No readable words, letters, code, symbols, or logos.",
+        "The projected forms should resemble flowing handwritten light trails and organic digital energy, but remain abstract."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic beauty portrait.",
+        "85mm macro or close portrait lens look.",
+        "Shallow depth of field, sharp eyes, delicate skin texture, cinematic glow."
+      ]
+    },
+    "negative_instructions": [
+      "No text",
+      "No fake writing",
+      "No cyberpunk mask",
+      "No identity drift",
+      "No overly blue skin",
+      "No cartoon rendering"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_16_holographic_data_editorial",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for dark futuristic editorial atmosphere, reflective glasses, holographic overlays, and fashion-tech mood."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 futuristic fashion-editorial portrait of the woman from Images 1 and 2, inspired by Image 3, with stylish holographic overlays and NofarAI palette lighting.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Preserve the exact woman from Images 1 and 2.",
+        "Keep face structure recognizable even in profile or three-quarter view.",
+        "Glasses must not fully hide the identity."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 composition.",
+        "Three-quarter side portrait with the woman looking toward the left edge of frame.",
+        "One hand rests near the side of her head or neck.",
+        "Subtle transparent holographic panels float around and over the outfit.",
+        "The effect should feel cinematic and fashion-forward, not a literal computer interface."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Fitted warm-white or ghost-lavender high-neck technical top with softly reflective fabric.",
+        "Light translucent outer layer in lavender-gray.",
+        "Slim futuristic wraparound sunglasses in deep violet or smoked lavender.",
+        "Minimal silver accessories."
+      ]
+    },
+    "lighting_and_effects": {
+      "instructions": [
+        "Dark luxurious interior with warm low practical lights in background.",
+        "Floating translucent visual layers in violet, lavender, pale yellow, and cool white.",
+        "No readable interfaces, no code, no words, no logos.",
+        "Use prismatic lens flares, soft reflections, and delicate digital texture."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic cinematic portrait.",
+        "50mm lens look.",
+        "Low-key lighting, sharp profile detail, subtle analog grain, controlled glow."
+      ]
+    },
+    "negative_instructions": [
+      "No readable text",
+      "No literal UI panels",
+      "No identity drift",
+      "No cartoon or CGI face",
+      "No heavy visual clutter"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_17_hyperpop_pistachio_brand_beauty",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for hyperpop beauty styling, maximal accessories, glossy texture, front-facing close-up, and playful editorial concept."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 hyperpop beauty editorial featuring the woman from Images 1 and 2, inspired by the maximal glossy styling of Image 3, but redesigned in the NofarAI palette instead of pistachio tones.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Keep her face highly accurate and immediately recognizable.",
+        "Preserve her exact eyebrows, eye shape, nose, lips, cheek structure, skin tone, and dark hair identity.",
+        "Do not change her into a different face even with heavy styling."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 close beauty portrait.",
+        "Centered face, shoulders visible, both hands framing cheeks and jaw.",
+        "Playful surprised expression with lips slightly parted.",
+        "Hair styled into creative sculptural braided sections while preserving her natural dark hair color."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Use exaggerated glossy accessories in NofarAI colors: deep violet, lavender, ghost lavender, pale yellow, and warm white.",
+        "Large translucent rings, glossy plastic bangles, tiny 3D charms, delicate pearls, and soft rounded embellishments.",
+        "Makeup is glossy but wearable: lavender shimmer, warm pale-yellow inner-corner highlight, soft defined lashes, natural lip color.",
+        "Outfit: textured warm-white knit or cream-gold embellished top.",
+        "No food elements, no pistachios, no popsicles, no copied accessories."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Solid clean pale-lavender or ghost-lavender background.",
+        "Bright high-key beauty lighting, glossy highlights, premium campaign finish.",
+        "Hyperpop energy but still fully photorealistic."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic beauty campaign photography.",
+        "85mm portrait lens.",
+        "Front-facing symmetrical framing, ultra-sharp eyes, glossy skin detail."
+      ]
+    },
+    "negative_instructions": [
+      "No identity drift",
+      "No green palette",
+      "No food decorations",
+      "No text",
+      "No cartoon look"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_18_headphones_mirror_warm_orange",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for overhead mirror composition, headphone framing, warm orange lighting, and intimate bedroom-editorial mood."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 intimate editorial portrait of the woman from Images 1 and 2, inspired by the mirror-and-headphones composition of Image 3, with warm NofarAI color styling.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Maintain maximum accurate facial likeness.",
+        "Eyes, brows, nose, lips, jawline, skin tone, and hair must remain clearly hers.",
+        "The camera angle should not distort identity."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 overhead composition.",
+        "Woman lies beside a round mirror, face seen through the mirror reflection.",
+        "She wears large over-ear headphones and holds them lightly with both hands.",
+        "Hair spreads naturally around the mirror.",
+        "Her eye contact is direct and intimate."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Soft warm-white or pale cream knit top.",
+        "Deep-violet over-ear headphones with pale-yellow details.",
+        "Minimal delicate rings.",
+        "Keep styling soft, elevated, and understated."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Warm amber-orange practical light, inspired by a cozy lamp-lit room.",
+        "Reflective surface beneath the mirror with subtle magazines, sketches, abstract photos, and soft lavender objects.",
+        "No readable printed words or real magazine covers.",
+        "Use amber, cream, deep violet shadows, and hints of lavender."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic editorial lifestyle photography.",
+        "Top-down 35mm lens feel.",
+        "Warm cinematic grain, sharp reflected face, softer foreground hands."
+      ]
+    },
+    "negative_instructions": [
+      "No readable text",
+      "No distorted mirror reflection",
+      "No extra limbs",
+      "No identity drift",
+      "No cartoon rendering"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_19_golden_hour_classroom_headphones",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for classroom scene, seated pose, golden-hour shadows, headphones, and nostalgic cinematic mood."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 cinematic classroom image of the woman from Images 1 and 2, inspired by the golden-hour schoolroom mood of Image 3, adapted into NofarAI colors.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Preserve precise identity from Images 1 and 2.",
+        "Keep face proportions, hair, brows, lips, and skin texture realistic and recognizable.",
+        "Expression should feel thoughtful and calm."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 composition.",
+        "Woman sits sideways in a classroom chair near a window.",
+        "Her legs rest casually on a desk in foreground, sneakers visible.",
+        "She looks toward the window while wearing over-ear headphones.",
+        "A backpack sits naturally beside the chair.",
+        "The room should feel nostalgic, quiet, and lived-in."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Oversized ribbed knit sweater in muted lavender-gray or deep violet.",
+        "Loose warm-white cargo pants.",
+        "Pale-yellow sneakers with warm-white soles.",
+        "Deep-violet headphones with subtle lavender detail.",
+        "Soft natural hair texture, slightly undone."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Golden-hour sunlight enters through classroom windows, creating strong geometric light and shadow across the wall and subject.",
+        "Muted cream classroom walls, dark green chalkboard, old desks, soft vintage details.",
+        "No readable classroom signs or papers."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic cinematic photography.",
+        "50mm lens look.",
+        "Warm sunlight, shallow depth of field, subtle grain, rich shadows."
+      ]
+    },
+    "negative_instructions": [
+      "No school text",
+      "No identity drift",
+      "No cartoon style",
+      "No unrealistic classroom clutter",
+      "No extra people"
+    ]
+  },
+  {
+    "prompt_name": "nofarai_style_20_y2k_bedroom_phone_call",
+    "output_type": "image",
+    "aspect_ratio": "9:16",
+    "reference_usage": {
+      "image_1": "PRIMARY IDENTITY REFERENCE.",
+      "image_2": "SECONDARY IDENTITY REFERENCE.",
+      "image_3": "STYLE REFERENCE for Y2K bedroom styling, lying-on-bed pose, phone composition, bold flash, and nostalgic pop atmosphere."
+    },
+    "main_goal": "Create a fully photorealistic 9:16 Y2K-inspired bedroom editorial of the woman from Images 1 and 2, using the same playful phone-call pose and pop-bedroom styling from Image 3, translated into the NofarAI palette.",
+    "identity_lock": {
+      "priority": "highest",
+      "instructions": [
+        "Keep exact facial identity from Images 1 and 2.",
+        "Preserve long dark hair, eye shape, eyebrows, lips, nose, jawline, and natural skin tone.",
+        "Expression should be playful and slightly annoyed-cute, but fully recognizable."
+      ]
+    },
+    "scene_and_composition": {
+      "instructions": [
+        "Vertical 9:16 composition.",
+        "Woman lies on her stomach across a bed with legs bent upward behind her.",
+        "She holds a retro flip phone or slim nostalgic handset near her ear.",
+        "One finger rests near her temple in a playful dramatic pose.",
+        "Foreground includes scattered CDs, printed photos, fashion magazines, and cables, all without readable text."
+      ]
+    },
+    "styling": {
+      "instructions": [
+        "Soft lavender fitted Y2K baby tee layered over sheer warm-white long sleeves.",
+        "Deep-violet or lavender denim mini skirt or low-rise denim shorts with layered texture.",
+        "Warm-white sneakers with pale-yellow accents.",
+        "Bright NofarAI color accessories: lavender hair clips, pale-yellow charm bracelets, deep-violet translucent rings.",
+        "No copied pop-star imagery, no copyrighted posters, no readable logos."
+      ]
+    },
+    "background_and_lighting": {
+      "instructions": [
+        "Bedroom walls in saturated deep violet and lavender.",
+        "Decorate with abstract retro posters, star-shaped neon lamp, pastel plush toys, and a lava lamp in NofarAI colors.",
+        "Use direct on-camera flash for crisp Y2K editorial texture.",
+        "High-saturation but premium color balance."
+      ]
+    },
+    "camera": {
+      "instructions": [
+        "Photorealistic flash fashion photography.",
+        "28mm to 35mm lens look.",
+        "Slightly wide perspective, direct flash, high-detail glossy Y2K finish."
+      ]
+    },
+    "negative_instructions": [
+      "No readable posters",
+      "No celebrity photos",
+      "No brand logos",
+      "No identity drift",
+      "No cartoon look"
+    ]
+  }
+];
+
+const grid = document.getElementById('grid');
+const toast = document.getElementById('toast');
+document.getElementById('total').textContent = PROMPTS.length;
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=>toast.classList.remove('show'), 1800);
+}
+
+function copyText(text, btn){
+  const done = ()=>{
+    if(btn){
+      btn.classList.add('copied');
+      const lbl = btn.querySelector('span');
+      const orig = lbl.textContent;
+      lbl.textContent = 'הועתק ✓';
+      setTimeout(()=>{btn.classList.remove('copied');lbl.textContent = orig;},1600);
+    }
+    showToast('הפרומפט הועתק ✓');
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done));
+  } else fallback(text,done);
+}
+function fallback(text,done){
+  const ta=document.createElement('textarea');
+  ta.value=text;ta.style.position='fixed';ta.style.opacity='0';
+  document.body.appendChild(ta);ta.select();
+  try{document.execCommand('copy');done();}catch(e){showToast('ההעתקה נכשלה');}
+  document.body.removeChild(ta);
+}
+
+PROMPTS.forEach((p,i)=>{
+  const json = JSON.stringify(p,null,2);
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-head">
+      <div class="num">${String(i+1).padStart(2,'0')}</div>
+      <div class="titles">
+        <div class="p-name">${p.prompt_name}</div>
+        <div class="p-desc">${p.main_goal}</div>
+      </div>
+      <div class="actions">
+        <button class="btn-copy" aria-label="העתקת פרומפט ${i+1}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>העתקה</span>
+        </button>
+        <button class="chev" aria-label="הצגת הפרומפט המלא">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="card-body"><pre></pre></div>`;
+  card.querySelector('pre').textContent = json;
+  card.querySelector('.btn-copy').addEventListener('click',e=>{
+    e.stopPropagation();
+    copyText(json, e.currentTarget);
+  });
+  card.querySelector('.card-head').addEventListener('click',()=>card.classList.toggle('open'));
+  grid.appendChild(card);
+});
+
+</script>
+</body>
+</html>
